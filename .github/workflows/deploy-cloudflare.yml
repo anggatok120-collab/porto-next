@@ -1,0 +1,36 @@
+name: Deploy ke Cloudflare Workers
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+    branches: [main]   # PR hanya dites & dibuild, tidak di-deploy
+  workflow_dispatch: {}
+
+concurrency:
+  group: ${{ github.event_name == 'pull_request' && format('tes-{0}', github.ref) || 'deploy-cloudflare' }}
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm test
+      - name: Build untuk Workers
+        run: npx opennextjs-cloudflare build
+      - name: Deploy
+        if: github.event_name != 'pull_request'
+        run: |
+          if [ -z "$CLOUDFLARE_API_TOKEN" ] || [ -z "$CLOUDFLARE_ACCOUNT_ID" ]; then
+            echo "::error::Isi secret CLOUDFLARE_API_TOKEN dan CLOUDFLARE_ACCOUNT_ID (Settings > Secrets and variables > Actions)"; exit 1
+          fi
+          npx opennextjs-cloudflare deploy

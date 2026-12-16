@@ -38,15 +38,11 @@
   - Action buttons (`🌙` theme toggle & `☰` hamburger menu) pushed to the far right via `.nav-mobile-header { width: 100%; justify-content: space-between; }` and `.nav-mobile-actions { margin-left: auto; }`, eliminating dead space on the right of the navbar pill.
 
 ### Deployments & Architecture
-- **Primary Host**: Standalone VPS Linux `45.66.153.146:20132` (`/var/www/porto-next`).
-- **Process Manager**: PM2 daemon (`porto-next`, port `3005`).
-- **Web Server / Reverse Proxy**: Nginx with SSL termination, HTTP to HTTPS 301 redirection, static Next.js asset caching (`/_next/static/`), and instant HTTP 444 Drop on scanner attacks (`.env`, `.git`, `wp-login`, etc.).
-- **Cloudflare Fully Deactivated**:
-  - Removed `@opennextjs/cloudflare` and `wrangler` dependencies from `package.json` (removed 308 bloated packages).
-  - Deleted `wrangler.jsonc`, `open-next.config.ts`, and `scripts/patch-opennext.mjs`.
-  - Removed `initOpenNextCloudflareForDev()` from `next.config.mjs` to eliminate background Wrangler dev processes.
-  - Neutralized `npm run deploy` script in `package.json` so no accidental uploads to Cloudflare occur.
-  - Automatic builds on Cloudflare Pages disabled at repo level (no OpenNext configuration exists).
+- **Primary Host (sejak Des 2026)**: Cloudflare Workers via OpenNext (`@opennextjs/cloudflare`), Worker `porto-next`, custom domain `anggot.my.id` & `www.anggot.my.id`. VPS lama sudah tidak dipakai.
+- **Deploy**: GitHub Actions `.github/workflows/deploy-cloudflare.yml` (push ke `main`); secret repo `CLOUDFLARE_API_TOKEN` & `CLOUDFLARE_ACCOUNT_ID`. Manual: `npm run deploy`.
+- **Halaman SSG** (blog) dibaca dari static-assets incremental cache (`open-next.config.ts`); Workers tidak punya filesystem saat runtime.
+- **Header keamanan** tetap dari `next.config.mjs` & `proxy.js` (Node middleware, eksperimental di OpenNext).
+- **Env/secret** (Telegram, Resend) diisi di dashboard Cloudflare: Worker > Settings > Variables and Secrets (`keep_vars: true`).
   - **Visitor Tracking & Real IP Resolution Architecture**:
   - **Issue Diagnosed**: VPS network sits on a private interface (`10.10.0.134/22`) behind an upstream gateway router (`10.10.0.1`). Direct incoming traffic undergoes SNAT (masquerade), making `$remote_addr = 10.10.0.1`.
   - **Resolution**:
@@ -63,7 +59,7 @@
   - `TELEGRAM_ADMIN_CHAT_ID`: Admin notification receiver ID (`7633699633`).
   - `RESEND_API_KEY`: API Key for sending contact notifications via Resend API to user's personal email.
   - `CONTACT_TO_EMAIL`: Destination email address (`anggatok120@gmail.com`).
-- **Files**: Stored in `.env.local` (Next.js) strictly ignored in `.gitignore`. Configured directly on VPS `/var/www/porto-next/.env.local` with `600` permissions. Removed legacy `.dev.vars`.
+- **Files**: Stored in `.env.local` (Next.js) strictly ignored in `.gitignore`. Di produksi diisi sebagai secret Worker di dashboard Cloudflare. Removed legacy `.dev.vars`.
 
 ### Golden Releases
 - **v1.2.0-golden** (Current Golden Snapshot):

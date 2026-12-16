@@ -1,0 +1,22 @@
+{
+	"$schema": "node_modules/wrangler/config-schema.json",
+	"main": ".open-next/worker.js",
+	"name": "porto-next",
+	"compatibility_date": "2026-12-01",
+	"compatibility_flags": [
+		"nodejs_compat",
+		"global_fetch_strictly_public"
+	],
+	"assets": {
+		"directory": ".open-next/assets",
+		"binding": "ASSETS"
+	},
+	// Domain langsung dipasang ke Worker. Record A/AAAA/CNAME lama untuk @ dan www harus dihapus dulu di DNS Cloudflare.
+	"routes": [
+		{ "pattern": "anggot.my.id", "custom_domain": true },
+		{ "pattern": "www.anggot.my.id", "custom_domain": true }
+	],
+	// Token Telegram/Resend diisi di dashboard Cloudflare (Worker > Settings > Variables and Secrets); jangan ditimpa saat deploy.
+	"keep_vars": true,
+	"observability": { "enabled": true }
+}
